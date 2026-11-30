@@ -106,7 +106,7 @@ img.fx{opacity:0;transition:opacity .5s var(--ease)} img.fx.ld{opacity:1}
 .ed-pill .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex:none;box-shadow:0 0 0 3px var(--accent-soft)}
 .ed-pill .dot.past{background:var(--muted);box-shadow:none}
 .ed-pill .t{display:flex;flex-direction:column;gap:2px}
-.ed-pill small{font:700 8.5px/1 var(--f-d);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.ed-pill small{white-space:nowrap;font:700 9px/1 var(--f-d);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .ed-pill b{font:700 12.5px/1 var(--f-d);color:var(--hi);white-space:nowrap}
 .ed-pill svg{width:14px;height:14px;color:var(--muted)}
 .icon-btn{position:relative;width:40px;height:40px;flex:none;border-radius:12px;display:grid;place-items:center;background:var(--s2);border:1px solid transparent;color:var(--fg);transition:transform .15s var(--ease)}
@@ -519,6 +519,7 @@ mark{background:color-mix(in srgb,var(--accent) 28%,transparent);color:inherit;b
   .gut{padding-left:0;padding-right:0}
   .bar{padding:0 36px}
   .home-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:30px;align-items:start}
+  .home-grid.nog{grid-template-columns:minmax(0,760px);gap:22px}
   .hrow{margin:0;padding:2px 0 6px}
   .gcard{flex-basis:88%}
   .rows{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
@@ -596,7 +597,7 @@ function catInfo(name){
   if (name === GULF) return {short:"Gulf", long:"Gulf in the news", icon:ICON.gulf, color:"var(--c-gulf)"};
   if (/infra/.test(n)) return {short:"Infra", long:"Infrastructure", icon:ICON.infra, color:"var(--c-infra)"};
   if (/oil|gas|energy|fuel/.test(n)) return {short:"Oil & Gas", long:"Oil & Gas", icon:ICON.oil, color:"var(--c-oil)"};
-  if (/auto|mobility|\bev\b|vehicle/.test(n)) return {short:"Auto & EV", long:"Auto & E-Mobility", icon:ICON.auto, color:"var(--c-auto)"};
+  if (/auto|mobility|\bev\b|vehicle/.test(n)) return {short:"Auto & EV", long:"Auto & E‑Mobility", icon:ICON.auto, color:"var(--c-auto)"};
   if (/industr|manufactur|business|corporate/.test(n)) return {short:"Industry", long:"Industry", icon:ICON.ind, color:"var(--c-ind)"};
   const s = name.split(/\s+/).slice(0, 2).join(" ");
   return {short:s, long:name, icon:ICON.other, color:"var(--c-other)"};
@@ -694,7 +695,7 @@ function toggleTheme(from){
 function renderChrome(){
   const t = todayIST(), latest = isLatest();
   $("#ed-label").textContent = st.date === t ? "Today" : fmt(st.date, {weekday:"short", day:"numeric", month:"short"});
-  $("#ed-kind").textContent = st.preview ? "Preview" : latest ? "Latest edition" : "Past edition";
+  $("#ed-kind").textContent = st.preview ? "Preview" : latest ? "Latest" : "Past edition";
   $("#ed-dot").classList.toggle("past", !latest);
   const b = (id, label, icon, color, badge, cur) => `<button data-nav="${esc(id)}" style="${color ? `--cc:${color}` : ""}" aria-current="${cur ? "page" : "false"}"><span class="ic">${icon}${badge ? `<span class="badge num">${badge}</span>` : ""}</span><span class="l">${esc(label)}</span></button>`;
   const nav = $("#nav"), ind = nav.querySelector(".nav-ind") || Object.assign(document.createElement("span"), {className:"nav-ind"});
@@ -752,7 +753,7 @@ function renderBrief(){
       <span class="play-wrap"><button class="play" data-act="read-all" aria-label="${unread === ed.stories.length ? "Read the whole brief" : unread ? "Continue reading" : "Read it again"}"><svg class="r" viewBox="0 0 62 62"><circle class="bg" cx="31" cy="31" r="29"/><circle class="fg" cx="31" cy="31" r="29" stroke-dasharray="182.2" stroke-dashoffset="${(182.2 * unread / ed.stories.length).toFixed(1)}"/></svg><span class="disc">${ICON.play}</span></button><small>${unread === ed.stories.length ? "Read all" : unread ? "Continue" : "Again"}</small></span>
     </div>
     ${upd}
-    <div class="home-grid">
+    <div class="home-grid${gulf.length ? "" : " nog"}">
       <section aria-label="Gulf in the news">
         <div class="sh"><img class="gl" src="/logo.png" alt=""><h2>Gulf in the news</h2>${gulf.length ? `<span class="cnt num">${gulf.length}</span>` : ""}</div>
         ${gulfHTML}
@@ -923,8 +924,8 @@ function interHTML(kind){
     ${journeyHTML(null)}
     <span class="burst"><i></i><i></i><img src="/logo-lg.png" alt=""></span>
     <small>That's the brief</small><h2>You're all caught up</h2>
-    <p>${n} of ${st.ed.stories.length} stories read. ${st.ed.version > 1 ? "We'll notify you if another update lands today." : "We'll notify you when the next edition is out."}</p>
-    <div class="btns"><button class="btn1" data-act="close">Back to home</button><button class="btn2" data-act="prev">Back to the last story</button></div></div></div>`;
+    <p>${n} of ${st.ed.stories.length} stories read. ${pushOn ? (st.ed.version > 1 ? "We'll notify you if another update lands today." : "We'll notify you when the next edition is out.") : "Want a nudge when the next edition is out?"}</p>
+    <div class="btns">${pushOn || st.preview ? "" : `<button class="btn1" data-act="alerts">${ICON.bell}Notify me</button>`}<button class="${pushOn || st.preview ? "btn1" : "btn2"}" data-act="close">Back to home</button>${pushOn || st.preview ? `<button class="btn2" data-act="prev">Back to the last story</button>` : ""}</div></div></div>`;
   }
   const ns = st.story.nextSec, c = catInfo(ns), lead = leadOf(ns), prevC = catInfo(st.story.sec);
   return `<div class="st-page" style="--cc:${c.color}"><div class="inter">
@@ -1011,7 +1012,11 @@ async function shareStory(){
   try { if (navigator.share){ await navigator.share({title:s.title, text, url:s.url}); return; } }
   catch (e){ if (e.name === "AbortError") return; }
   try { await navigator.clipboard.writeText(text + "\n\n" + s.url); toast("Copied. Paste it into WhatsApp or email."); }
-  catch (e){ toast("Couldn't share this story."); }
+  catch (e){
+    const ta = document.createElement("textarea"); ta.value = text + "\n\n" + s.url; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0;top:0";
+    document.body.appendChild(ta); ta.select(); const ok = document.execCommand && document.execCommand("copy"); ta.remove();
+    toast(ok ? "Copied. Paste it into WhatsApp or email." : "Couldn't share this story.");
+  }
 }
 
 /* ---------- clipping viewer: pinch, pan, double-tap ---------- */
@@ -1244,6 +1249,7 @@ document.addEventListener("click", async e => {
   if (drag.consumed){ drag.consumed = false; e.preventDefault(); e.stopPropagation(); return; }
   const t = e.target.closest("[data-nav],[data-view],[data-open],[data-act],[data-date],[data-clip],#bell"); if (!t) return;
   const a = t.dataset.act;
+  if (a === "alerts"){ const tb = t; await (isIOS && !standalone ? installSheet() : enablePush()); if (pushOn) tb.remove(); return; }
   if (t.id === "bell") return pushOn ? toast("Notifications are on.") : (isIOS && !standalone ? installSheet() : enablePush());
   if (t.dataset.nav){
     if ($(".sheet")) closeLayer();
