@@ -75,10 +75,11 @@ img{display:block;max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:no
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
 .num{font-variant-numeric:tabular-nums}
 .gut{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-body.locked{position:fixed;left:0;right:0;overflow:hidden}
+html.locked,html.locked body{overflow:hidden}
 img.fx{opacity:0;transition:opacity .5s var(--ease)} img.fx.ld{opacity:1}
 
 /* ambient light */
+html.theming *,html.theming *::before,html.theming *::after{transition:background-color .4s,color .4s,border-color .4s,fill .4s,stroke .4s !important}
 .aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:var(--bg);transition:background .3s}
 .aurora i{position:absolute;border-radius:50%;will-change:transform}
 .aurora i:nth-child(1){width:110vmax;height:110vmax;left:-45vmax;top:-62vmax;background:radial-gradient(closest-side,var(--aura1),transparent);animation:d1 30s ease-in-out infinite alternate}
@@ -96,7 +97,7 @@ img.fx{opacity:0;transition:opacity .5s var(--ease)} img.fx.ld{opacity:1}
 @keyframes spin{to{transform:rotate(360deg)}}
 
 /* ---------- header: brand · edition · theme · alerts ---------- */
-.top{position:fixed;z-index:40;left:0;right:0;top:0;padding-top:var(--top);background:var(--glass);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border-bottom:1px solid var(--line);transition:transform .3s var(--ease),background .3s;view-transition-name:hdr}
+.top{position:fixed;z-index:40;left:0;right:0;top:0;padding-top:var(--top);background:var(--glass);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border-bottom:1px solid var(--line);transition:transform .3s var(--ease),background .3s}
 .bar{display:flex;align-items:center;gap:8px;height:56px;max-width:1100px;margin:0 auto}
 .bar .logo{width:30px;height:auto;flex:none}
 .brand{font:800 16px/1 var(--f-d);letter-spacing:-.01em;color:var(--hi);white-space:nowrap;margin-right:auto}
@@ -125,7 +126,7 @@ img.fx{opacity:0;transition:opacity .5s var(--ease)} img.fx.ld{opacity:1}
 /* ---------- bottom bar: every sector on one line ---------- */
 .nav{position:fixed;z-index:45;left:0;right:0;bottom:0;display:flex;overflow-x:auto;scrollbar-width:none;
   padding:6px max(4px,env(safe-area-inset-right,0px)) calc(6px + var(--bot)) max(4px,env(safe-area-inset-left,0px));
-  background:var(--glass);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border-top:1px solid var(--line);view-transition-name:nav}
+  background:var(--glass);backdrop-filter:blur(22px) saturate(1.5);-webkit-backdrop-filter:blur(22px) saturate(1.5);border-top:1px solid var(--line)}
 .nav::-webkit-scrollbar{display:none}
 .nav button{position:relative;z-index:1;flex:1 0 56px;min-width:56px;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font:700 10px/1.1 var(--f-d);letter-spacing:-.005em}
 .nav .ic{position:relative;display:grid;place-items:center;width:46px;height:28px;border-radius:14px}
@@ -440,7 +441,7 @@ mark{background:color-mix(in srgb,var(--accent) 28%,transparent);color:inherit;b
 
 /* sheets, toast, tour */
 .scrim{position:fixed;inset:0;z-index:70;background:var(--scrim);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:fade .2s both}
-.sheet{position:fixed;z-index:71;left:0;right:0;bottom:0;max-height:88vh;overflow:auto;overscroll-behavior:contain;background:var(--sheet);border-radius:26px 26px 0 0;border-top:1px solid var(--line-2);padding:10px max(18px,env(safe-area-inset-right,0px)) calc(20px + var(--bot)) max(18px,env(safe-area-inset-left,0px));animation:sheetUp .42s var(--spring);will-change:transform;box-shadow:0 -20px 50px -20px rgba(0,0,0,.4)}
+.sheet{position:fixed;z-index:71;left:0;right:0;bottom:0;max-height:88vh;max-height:88svh;overflow:auto;overscroll-behavior:contain;background:var(--sheet);border-radius:26px 26px 0 0;border-top:1px solid var(--line-2);padding:10px max(18px,env(safe-area-inset-right,0px)) calc(20px + var(--bot)) max(18px,env(safe-area-inset-left,0px));animation:sheetUp .42s var(--spring);will-change:transform;box-shadow:0 -20px 50px -20px rgba(0,0,0,.4)}
 @keyframes sheetUp{from{transform:translateY(100%)}}
 .grab{width:40px;height:5px;border-radius:3px;background:var(--line-2);margin:0 auto 14px}
 .sheet h2{margin:0 0 4px;font:600 23px/1.2 var(--f-s);color:var(--hi)}
@@ -683,12 +684,7 @@ function toggleTheme(from){
   const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
   const apply = () => { document.documentElement.dataset.theme = next; store.set("gp-theme", next); themeIcon(); };
   buzz(6);
-  if (document.startViewTransition && !reduce && from){
-    const r = from.getBoundingClientRect(), h = document.documentElement;
-    h.style.setProperty("--tx", r.left + r.width / 2 + "px"); h.style.setProperty("--ty", r.top + r.height / 2 + "px");
-    h.classList.add("vt-theme");
-    document.startViewTransition(apply).finished.finally(() => h.classList.remove("vt-theme"));
-  } else apply();
+  const h = document.documentElement; h.classList.add("theming"); apply(); setTimeout(() => h.classList.remove("theming"), 450);
 }
 
 /* ---------- chrome: header edition + bottom bar ---------- */
@@ -739,7 +735,7 @@ function renderBrief(){
       <div class="ts" style="--cc:${c.color}">
         <div class="ts-h"><span class="chip">${c.icon}${esc(c.long)}</span><button class="all" data-nav="c:${esc(n)}" aria-label="All ${cnt} ${esc(c.long)} stories">All ${cnt}${ICON.next}</button></div>
         <button class="ts-b" data-open="${esc(n)}" data-i="0" data-skey="${esc(s.key || s.id)}">
-          <span class="t"><h3>${esc(s.title)}</h3><span class="m">${esc(s.outlet)} · ${readMins(s)} min${isNew(s) ? ` <span class="nwt">New</span>` : isRead(s) ? ` · Read` : ""}</span></span>
+          <span class="t"><h3>${esc(s.title)}</h3><span class="m">${esc(s.outlet)} · ${readMins(s)}&nbsp;min${isNew(s) ? ` <span class="nwt">New</span>` : isRead(s) ? ` · Read` : ""}</span></span>
           ${thumbHTML(s)}
         </button></div>`; }).join("");
   const SHOW = 3;
@@ -776,7 +772,7 @@ function renderCat(dir){
       <button class="sc rise ${r ? "read" : ""}" style="--i:${Math.min(j, 8)}" data-open="${esc(n)}" data-i="${j}" data-skey="${esc(s.key || s.id)}">
         <span class="sc-h"><span class="t"><span class="kick"><span class="c">${esc(s.outlet)}</span>${s.page ? `<span>${pages(s.page)}</span>` : s.kind !== "print" ? `<span>${KIND[s.kind]}${s.platform ? " · " + esc(s.platform) : ""}</span>` : ""}${isNew(s) ? `<span class="nwt">New</span>` : ""}</span><h3>${esc(s.title)}</h3></span>${thumbHTML(s)}</span>
         <span class="cx">${hl(s.summary)}</span>
-        <span class="sc-f">${r ? `${ICON.check}Read · ` : ""}${readMins(s)} min read<em>${s.fullText ? "Full story" : "Open"}${ICON.next}</em></span>
+        <span class="sc-f">${r ? `${ICON.check}Read · ` : ""}${readMins(s)}&nbsp;min read<em>${s.fullText ? "Full story" : "Open"}${ICON.next}</em></span>
       </button>`; }).join("")}</div>
     <div class="pager2 ${prevSec ? "" : "one"}">
       ${prevSec ? `<button class="pg pv" data-nav="c:${esc(prevSec)}" style="--nc:${catInfo(prevSec).color}"><small>${ICON.prev}Previous</small><b>${esc(catInfo(prevSec).long)}</b></button>` : ""}
@@ -812,13 +808,8 @@ function render(dir, quiet){
 
 /* ---------- navigation with real history (back gesture stays in the app) ---------- */
 function viewHash(){ return st.view === "cat" ? slug(st.cat) : st.view === "clips" ? "clips" : "brief"; }
-function swap(fn, dir){
-  if (document.startViewTransition && !reduce){
-    const h = document.documentElement; h.dataset.dir = dir > 0 ? "r" : dir < 0 ? "l" : "f"; h.classList.add("vt-nav");
-    st.vt = true;
-    document.startViewTransition(() => { fn(); st.vt = false; }).finished.finally(() => h.classList.remove("vt-nav"));
-  } else fn();
-}
+// Page changes animate the page itself (no View Transitions: Safari draws fixed bars in the wrong place with them).
+function swap(fn){ fn(); }
 function go(view, cat, {push = true, dir = 0} = {}){
   const was = st.view; $("#top").classList.remove("hide");
   st.view = view; st.cat = cat || null;
@@ -840,9 +831,14 @@ window.addEventListener("popstate", e => {
 });
 function pushOverlay(flag){ history.pushState({...(history.state || {v:st.view, c:st.cat}), [flag]:true}, ""); }
 
-let lockY = 0;
-function lock(){ if (document.body.classList.contains("locked")) return; lockY = window.scrollY; document.body.style.top = -lockY + "px"; document.body.classList.add("locked"); }
-function unlock(){ if (!document.body.classList.contains("locked")) return; document.body.classList.remove("locked"); document.body.style.top = ""; window.scrollTo(0, lockY); }
+
+function lock(){ document.documentElement.classList.add("locked"); }
+function unlock(){ document.documentElement.classList.remove("locked"); }
+// iPhone: after switching apps or the screen size changing, re-pin the header and bottom bar to the screen edges.
+function repin(){ ["#top", "#nav"].forEach(q => { const el = $(q); if (!el) return; el.style.position = "absolute"; void el.offsetHeight; el.style.position = ""; }); }
+["pageshow", "orientationchange", "focus"].forEach(ev => addEventListener(ev, () => requestAnimationFrame(repin)));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) requestAnimationFrame(repin); });
+window.visualViewport?.addEventListener("resize", () => requestAnimationFrame(repin));
 
 /* ---------- story reader: sectors flow into each other ---------- */
 function openStory(sec, i, fromEl){
@@ -1100,7 +1096,9 @@ let calMonth = null;
 function editionsSheet(){
   const have = new Map(st.index.map(e => [e.date, e]));
   const t = todayIST();
-  const recent = st.index.slice(0, 5).map((e, k) => `<button class="ed ${e.date === st.date ? "sel" : ""}" data-date="${e.date}"><span class="d">${dObj(e.date).getDate()}<small>${fmt(e.date,{month:"short"}).toUpperCase()}</small></span><span><b>${e.date === t ? "Today" : fmt(e.date,{weekday:"long"})}</b><span>${e.stories} stories${e.gulf ? ` · Gulf ${e.gulf}` : ""}</span></span>${k === 0 ? '<span class="tag">Latest</span>' : ""}</button>`).join("");
+  const SHOWN = 6, all = st.index.length;
+  const recent = st.index.map((e, k) => `<button class="ed ${e.date === st.date ? "sel" : ""}" data-date="${e.date}"><span class="d">${dObj(e.date).getDate()}<small>${fmt(e.date,{month:"short"}).toUpperCase()}</small></span><span><b>${e.date === t ? "Today" : fmt(e.date,{weekday:"long"})}</b><span>${e.stories} stories${e.gulf ? ` · Gulf ${e.gulf}` : ""}</span></span>${k === 0 ? '<span class="tag">Latest</span>' : ""}</button>`).map((h, k) => k >= SHOWN ? h.replace('<button class="ed', '<button hidden class="ed more-ed') : h).join("")
+    + (all > SHOWN ? `<button class="showall" data-act="all-eds">All ${all} editions${ICON.down}</button>` : "");
   const ref = calMonth || dObj(st.date), y = ref.getFullYear(), m = ref.getMonth();
   const lead = (new Date(y, m, 1).getDay() + 6) % 7, days = new Date(y, m + 1, 0).getDate();
   let cells = "<span class='pad'></span>".repeat(lead);
@@ -1269,6 +1267,7 @@ document.addEventListener("click", async e => {
     case "theme": return toggleTheme(t);
     case "retry": return retryLoad(false);
     case "editions": return openEditions();
+    case "all-eds": t.closest(".sheet").querySelectorAll(".more-ed").forEach(b => b.hidden = false); return t.remove();
     case "tour": closeLayer(); return setTimeout(startTour, 250);
     case "read-all":
       store.set("gp-read-any", true);
@@ -1367,7 +1366,7 @@ function ptr(p, spin){
 /* header hides while scrolling down, returns on scroll up */
 let lastY = 0;
 addEventListener("scroll", () => {
-  if (document.body.classList.contains("locked")) return;
+  if (document.documentElement.classList.contains("locked")) return;
   const y = window.scrollY, top = $("#top");
   if (y > lastY + 6 && y > 90) top.classList.add("hide"); else if (y < lastY - 6 || y < 60) top.classList.remove("hide");
   lastY = y;
