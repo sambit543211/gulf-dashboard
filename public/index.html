@@ -66,8 +66,8 @@ document.documentElement.dataset.theme=m;})();
   color-scheme:light;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg);overscroll-behavior:none;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--f-b);-webkit-font-smoothing:antialiased;min-height:100dvh;overflow-x:hidden;overscroll-behavior:none;touch-action:manipulation;transition:background-color .3s}
+html{height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--f-b);-webkit-font-smoothing:antialiased;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;transition:background-color .3s}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 a{color:inherit;-webkit-touch-callout:none}
 img{display:block;max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:none}
@@ -75,7 +75,7 @@ img{display:block;max-width:100%;-webkit-user-drag:none;-webkit-touch-callout:no
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:10px}
 .num{font-variant-numeric:tabular-nums}
 .gut{padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-html.locked,html.locked body{overflow:hidden}
+html.locked #main{overflow:hidden}
 img.fx{opacity:0;transition:opacity .5s var(--ease)} img.fx.ld{opacity:1}
 
 /* ambient light */
@@ -138,7 +138,7 @@ html.theming *,html.theming *::before,html.theming *::after{transition:backgroun
 .nav .badge{position:absolute;top:-3px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--accent);color:var(--on-accent);font:800 9.5px/16px var(--f-d);box-shadow:0 0 0 2px var(--bg)}
 .nav-ind{position:absolute;z-index:0;left:0;top:0;border-radius:14px;background:color-mix(in srgb,var(--ic,var(--accent)) 20%,transparent);transition:transform .5s var(--spring),width .4s var(--ease),background .35s;pointer-events:none}
 
-main{max-width:1100px;margin:0 auto;padding-top:calc(var(--top) + 56px);padding-bottom:calc(var(--nav-h) + var(--bot) + 28px);min-height:100dvh;touch-action:pan-y}
+main{max-width:1100px;margin:0 auto;padding-top:calc(var(--top) + 56px);padding-bottom:calc(var(--nav-h) + var(--bot) + 28px);height:100%;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:none;touch-action:pan-y}
 .page{will-change:transform}
 .enter-r{animation:inR .38s var(--ease)} .enter-l{animation:inL .38s var(--ease)} .enter-f{animation:inF .4s var(--ease)}
 @keyframes inR{from{transform:translateX(40px);opacity:.3}} @keyframes inL{from{transform:translateX(-40px);opacity:.3}} @keyframes inF{from{transform:translateY(10px);opacity:0}}
@@ -810,6 +810,7 @@ function render(dir, quiet){
 function viewHash(){ return st.view === "cat" ? slug(st.cat) : st.view === "clips" ? "clips" : "brief"; }
 // Page changes animate the page itself (no View Transitions: Safari draws fixed bars in the wrong place with them).
 function swap(fn){ fn(); }
+function toTop(smooth){ const m = $("#main"); m.scrollTo({top:0, behavior: smooth ? "smooth" : "auto"}); $("#top").classList.remove("hide"); }
 function go(view, cat, {push = true, dir = 0} = {}){
   const was = st.view; $("#top").classList.remove("hide");
   st.view = view; st.cat = cat || null;
@@ -817,7 +818,7 @@ function go(view, cat, {push = true, dir = 0} = {}){
   if (push && was === "brief" && view !== "brief") history.pushState(state, "", "#" + viewHash());
   else if (view === "brief" && history.state?.v && history.state.v !== "brief" && push) { history.back(); return; }
   else history.replaceState(state, "", "#" + viewHash());
-  swap(() => { render(dir); window.scrollTo(0, 0); }, dir); buzz(5);
+  swap(() => { render(dir); toTop(); }, dir); buzz(5);
 }
 window.addEventListener("popstate", e => {
   const s = e.state || {};
@@ -827,7 +828,7 @@ window.addEventListener("popstate", e => {
   if ($(".story")) return;
   if (!st.ed) return;
   const v = s.v || "brief";
-  if (v !== st.view || s.c !== st.cat){ st.view = v; st.cat = s.c || null; swap(() => { render(0); window.scrollTo(0, 0); }, -1); }
+  if (v !== st.view || s.c !== st.cat){ st.view = v; st.cat = s.c || null; swap(() => { render(0); toTop(); }, -1); }
 });
 function pushOverlay(flag){ history.pushState({...(history.state || {v:st.view, c:st.cat}), [flag]:true}, ""); }
 
@@ -1127,7 +1128,7 @@ function tourSteps(){
 }
 function startTour(){
   if ($(".tour")) return;
-  closeLayer(); window.scrollTo(0, 0);
+  closeLayer(); toTop();
   if (st.view !== "brief"){ st.view = "brief"; st.cat = null; history.replaceState({v:"brief"}, "", "#brief"); render(0, true); }
   const steps = tourSteps(); let k = 0;
   const el = document.createElement("div"); el.className = "tour"; el.setAttribute("role", "dialog"); el.setAttribute("aria-label", "App walkthrough");
@@ -1257,7 +1258,7 @@ document.addEventListener("click", async e => {
     return go("cat", n, {dir: st.view === "cat" ? Math.sign(to - from) : 1});
   }
   if (t.dataset.view) return go(t.dataset.view, null, {dir:1});
-  if (t.dataset.date){ closeLayer(); await loadEdition(t.dataset.date); st.view = "brief"; history.replaceState({v:"brief"}, "", "#brief"); swap(() => { render(0); window.scrollTo(0, 0); }, 0); toast(`Showing ${t.dataset.date === todayIST() ? "today's" : fmt(t.dataset.date,{weekday:"long", day:"numeric", month:"short"})} edition`); return; }
+  if (t.dataset.date){ closeLayer(); await loadEdition(t.dataset.date); st.view = "brief"; history.replaceState({v:"brief"}, "", "#brief"); swap(() => { render(0); toTop(); }, 0); toast(`Showing ${t.dataset.date === todayIST() ? "today's" : fmt(t.dataset.date,{weekday:"long", day:"numeric", month:"short"})} edition`); return; }
   if (t.dataset.clip){ const s = findStory(t.dataset.clip); if (s) lightbox(s, true); return; }
   if (t.dataset.open !== undefined){
     store.set("gp-read-any", true);
@@ -1315,7 +1316,7 @@ document.addEventListener("touchstart", e => {
   const t = e.touches[0], story = $("#story"), tgt = e.target;
   const page = story ? story.lastElementChild : $("#page");
   const sc = story ? page?.querySelector(".st-scroll") : null;
-  Object.assign(drag, {on:true, inRow: !story && !!tgt.closest(".hrow, .nav"), x:t.clientX, y:t.clientY, t:Date.now(), axis:null, dx:0, dy:0, page, story:!!story, atTop: story ? (!sc || sc.scrollTop <= 0) : window.scrollY <= 0});
+  Object.assign(drag, {on:true, inRow: !story && !!tgt.closest(".hrow, .nav"), x:t.clientX, y:t.clientY, t:Date.now(), axis:null, dx:0, dy:0, page, story:!!story, atTop: story ? (!sc || sc.scrollTop <= 0) : $("#main").scrollTop <= 0});
 }, {passive:true});
 document.addEventListener("touchmove", e => {
   if (!drag.on || !drag.page) return;
@@ -1363,11 +1364,15 @@ function ptr(p, spin){
   el.style.opacity = Math.min(1, p / 60); el.style.transform = `translateY(${p - 30}px) scale(${.6 + Math.min(.4, p / 150)}) rotate(${p * 4}deg)`;
 }
 
+/* tap the logo to jump back to the top (the iPhone status-bar tap only scrolls the page itself) */
+["#hdr-logo", ".top .brand"].forEach(q => $(q)?.addEventListener("click", () => toTop(true)));
+$("#hdr-logo").style.cursor = "pointer";
+
 /* header hides while scrolling down, returns on scroll up */
 let lastY = 0;
-addEventListener("scroll", () => {
+$("#main").addEventListener("scroll", () => {
   if (document.documentElement.classList.contains("locked")) return;
-  const y = window.scrollY, top = $("#top");
+  const y = $("#main").scrollTop, top = $("#top");
   if (y > lastY + 6 && y > 90) top.classList.add("hide"); else if (y < lastY - 6 || y < 60) top.classList.remove("hide");
   lastY = y;
 }, {passive:true});
