@@ -20,6 +20,21 @@
 (function(){var t=null;try{t=JSON.parse(localStorage.getItem("gp-theme"));}catch(e){}
 var m=t==="dark"?"dark":"light";
 document.documentElement.dataset.theme=m;})();
+/* Installed on an iPhone home screen the app always fills the whole screen, but iOS sometimes reports a
+   shorter one, so pinned bars stop short. Size the app from the real screen and pin everything from the top. */
+(function(){
+  function fit(){
+    var d=document.documentElement, ua=navigator.userAgent;
+    var app=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+    if(/iPhone|iPod/.test(ua)&&app){
+      var land=matchMedia("(orientation: landscape)").matches, a=screen.width, b=screen.height;
+      d.style.setProperty("--app-h",(land?Math.min(a,b):Math.max(a,b))+"px");
+    } else d.style.removeProperty("--app-h");
+  }
+  fit(); window.__fitApp=fit;
+  ["resize","orientationchange","pageshow"].forEach(function(e){addEventListener(e,function(){fit();setTimeout(fit,300);});});
+  document.addEventListener("visibilitychange",function(){if(!document.hidden)fit();});
+})();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -66,7 +81,7 @@ document.documentElement.dataset.theme=m;})();
   color-scheme:light;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none;-webkit-text-size-adjust:100%}
+html{height:var(--app-h,100%);overflow:hidden;background:var(--bg);overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 var(--f-b);-webkit-font-smoothing:antialiased;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;transition:background-color .3s}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;padding:0;text-align:inherit;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 a{color:inherit;-webkit-touch-callout:none}
@@ -535,6 +550,15 @@ mark{background:color-mix(in srgb,var(--accent) 28%,transparent);color:inherit;b
   .toast{bottom:28px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.intro{display:none}}
+/* every full-screen layer and bottom-pinned bar is placed from the top edge, at the app's real height */
+.aurora,.intro,.story,.lightbox,.scrim,.tour{bottom:auto;height:var(--app-h,100%)}
+.tour .card{position:absolute}
+@media (max-width:899px){
+  .nav{bottom:auto;top:var(--app-h,100%);translate:0 -100%}
+  .sheet{bottom:auto;top:var(--app-h,100%);translate:0 -100%;max-height:calc(var(--app-h,100svh) * .88)}
+}
+.toast{bottom:auto;top:calc(var(--app-h,100%) - var(--nav-h) - var(--bot) - 12px);translate:0 -100%}
+@media (min-width:900px){ .toast{top:calc(var(--app-h,100%) - 24px)} }
 </style>
 </head>
 <body>
@@ -605,6 +629,7 @@ function catInfo(name){
 }
 const KIND = {print:"Print", online:"Online", social:"Social"};
 const $ = s => document.querySelector(s);
+const VH = () => document.documentElement.getBoundingClientRect().height || innerHeight;
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const dObj = d => new Date(d + "T00:00:00");
 const fmt = (d, o) => dObj(d).toLocaleDateString("en-IN", o);
@@ -851,7 +876,7 @@ function openStory(sec, i, fromEl){
     const box = $("#story"), r = fromEl?.getBoundingClientRect();
     if (r && !reduce && r.width){
       box.style.animation = "none";
-      const W = innerWidth, H = innerHeight;
+      const W = innerWidth, H = VH();
       box.animate([{clipPath:`inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round 20px)`, opacity:.6}, {clipPath:"inset(0px 0px 0px 0px round 0px)", opacity:1}], {duration:460, easing:"cubic-bezier(.22,.8,.25,1)"});
     }
   }
@@ -991,12 +1016,12 @@ function closeStory(fromPop, how){
     el.remove(); unlock();
     if (st.view === "cat" && sec && sec !== st.cat) go("cat", sec, {push:false}); else render(0, true);
     const card = findCard();
-    if (card){ const r = card.getBoundingClientRect(); if (r.top < 70 || r.bottom > innerHeight - 80) card.scrollIntoView({block:"center"}); card.style.setProperty("--cc", catInfo(curStory.section).color); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1300); }
+    if (card){ const r = card.getBoundingClientRect(); if (r.top < 70 || r.bottom > VH() - 80) card.scrollIntoView({block:"center"}); card.style.setProperty("--cc", catInfo(curStory.section).color); card.classList.add("flash"); setTimeout(() => card.classList.remove("flash"), 1300); }
   };
   if (reduce) return done();
   const card = how === "drag" ? null : findCard(), r = card?.getBoundingClientRect();
-  if (r && r.width && r.bottom > 60 && r.top < innerHeight - 70){
-    const W = innerWidth, H = innerHeight;
+  if (r && r.width && r.bottom > 60 && r.top < VH() - 70){
+    const W = innerWidth, H = VH();
     el.animate([{clipPath:"inset(0px 0px 0px 0px round 0px)", opacity:1}, {clipPath:`inset(${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px round 20px)`, opacity:.5}], {duration:380, easing:"cubic-bezier(.4,0,.2,1)", fill:"forwards"}).onfinish = done;
     return;
   }
@@ -1145,12 +1170,12 @@ function startTour(){
       const r = tgt.getBoundingClientRect(), pad = 6;
       Object.assign(hole.style, {left:r.left - pad + "px", top:r.top - pad + "px", width:r.width + pad * 2 + "px", height:r.height + pad * 2 + "px"});
       hole.classList.remove("none");
-      const below = r.top < innerHeight * .5;
-      card.style.top = below ? Math.min(r.bottom + 18, innerHeight - 260) + "px" : "auto";
-      card.style.bottom = below ? "auto" : (innerHeight - r.top + 18) + "px";
+      const below = r.top < VH() * .5;
+      card.style.top = below ? Math.min(r.bottom + 18, VH() - 260) + "px" : "auto";
+      card.style.bottom = below ? "auto" : (VH() - r.top + 18) + "px";
     } else {
       hole.classList.add("none"); Object.assign(hole.style, {left:"50%", top:"50%", width:"0px", height:"0px"});
-      card.style.top = "auto"; card.style.bottom = `calc(${innerHeight / 2 - 150}px)`;
+      card.style.top = "auto"; card.style.bottom = `calc(${VH() / 2 - 150}px)`;
     }
     card.querySelector(".go").focus({preventScroll:true});
   };
