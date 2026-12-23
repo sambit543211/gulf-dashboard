@@ -550,6 +550,8 @@ mark{background:color-mix(in srgb,var(--accent) 28%,transparent);color:inherit;b
   .toast{bottom:28px}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.intro{display:none}}
+/* header and bottom bar are solid (no frosted blur): on iPhone the blur bled into the logo and labels */
+.top,.nav{background:var(--bg);backdrop-filter:none;-webkit-backdrop-filter:none}
 /* every full-screen layer and bottom-pinned bar is placed from the top edge, at the app's real height */
 .aurora,.intro,.story,.lightbox,.scrim,.tour{bottom:auto;height:var(--app-h,100%)}
 .tour .card{position:absolute}
