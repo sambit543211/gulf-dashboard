@@ -56,6 +56,12 @@ h1{font:900 clamp(24px,6vw,32px)/1.1 var(--f-d);letter-spacing:-.02em;margin:0 0
 .sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 16px}
 .sum div{padding:12px;border-radius:14px;background:var(--panel);border:1px solid var(--line)}
 .sum b{display:block;font:900 24px/1 var(--f-d)} .sum span{font-size:12px;color:var(--muted)}
+.when{display:grid;gap:10px;margin:0 0 18px;padding:14px;border-radius:16px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.when.off{background:rgba(255,194,74,.08);border-color:rgba(255,194,74,.45)}
+.when label{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;font:700 14px/1.2 var(--f-d)}
+.when input{font:700 15px/1 var(--f-d);padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;color-scheme:dark}
+.when p{margin:0;font-size:13.5px;color:var(--fg-2)}
+.b.sm{justify-self:start;height:38px;padding:0 16px;font-size:13.5px}
 .mode{display:grid;gap:8px;margin:0 0 18px;padding:14px;border-radius:16px;background:rgba(255,116,3,.08);border:1px solid rgba(255,116,3,.3)}
 .mode b{font:800 14px/1.2 var(--f-d)}
 .mode label{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:var(--fg-2);cursor:pointer}
@@ -195,6 +201,10 @@ function renderReview(){
   const clips = S.filter(s => s.clips?.length).length, missing = S.filter(s => s.fetchError).length;
   $("#v-review").innerHTML = `
     <h1>${esc(day)}</h1>
+    <div class="when ${draft.date !== todayIST() ? "off" : ""}">
+      <label><span>Publish as the edition for</span><input type="date" id="ed-date" value="${esc(draft.date)}" max="${todayIST()}"></label>
+      ${draft.date !== todayIST() ? `<p>${draft.emailDate && draft.emailDate !== draft.date ? "You changed the date." : "The email is dated " + esc(day) + "."} Today is ${esc(new Date(todayIST() + "T00:00:00").toLocaleDateString("en-IN", {day:"numeric", month:"long"}))}. If this is today's tracker, publish it as today so readers aren't notified about an old date.</p><button class="b p sm" id="use-today" type="button">Use today</button>` : ""}
+    </div>
     <p class="lede">Check the stories below. Hide anything you don't want, star the lead story for a category, or tap the pencil to edit the crux.</p>
     <div class="sum"><div><b>${S.length}</b><span>stories</span></div><div><b>${draft.sections.length}</b><span>categories</span></div><div><b>${clips}</b><span>clippings</span></div></div>
     ${current ? `<div class="mode"><b>An edition for this day is already published (version ${current.version}).</b>
@@ -204,6 +214,14 @@ function renderReview(){
     ${draft.sections.map(sec => `<div class="sec"><h2>${esc(sec)} <small>${S.filter(s => s.section === sec).length}</small></h2>
       ${S.map((s, i) => s.section !== sec ? "" : item(s, i, prevKeys)).join("")}</div>`).join("")}`;
 }
+function todayIST(){ return new Date(Date.now() + 5.5 * 3600e3).toISOString().slice(0, 10); }
+async function setDate(d){
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d === draft.date) return;
+  draft.emailDate = draft.emailDate || draft.date; draft.date = d;
+  current = await loadCurrent(d); renderReview();
+}
+document.addEventListener("change", e => { if (e.target.id === "ed-date") setDate(e.target.value); });
+document.addEventListener("click", e => { if (e.target.id === "use-today") setDate(todayIST()); });
 function item(s, i, prevKeys){
   const v = s.clips?.[0]?.src || s.image?.src;
   const lead = draft.leads[s.section] === (s.key || s.url);
