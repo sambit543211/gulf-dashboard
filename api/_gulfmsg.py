@@ -8,10 +8,12 @@ live on a public S3 bucket) and the site serves them through Vercel image optimi
 """
 import html
 import io
+import queue
 import re
+import threading
+import time
 import urllib.parse
 import urllib.request
-from concurrent.futures import ThreadPoolExecutor
 
 import olefile
 
@@ -134,7 +136,7 @@ def _dedupe(stories):
     return out
 
 
-def _fetch(url, timeout=20):
+def _fetch(url, timeout=12):
     req = urllib.request.Request(url, headers=UA)
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read().decode("utf-8", "ignore")
@@ -158,7 +160,7 @@ def _is_photo(url):
     """True if the URL serves a real photo (not an error or the ET 'no image' placeholder GIF)."""
     try:
         req = urllib.request.Request(url, headers=UA)
-        with urllib.request.urlopen(req, timeout=12) as r:
+        with urllib.request.urlopen(req, timeout=6) as r:
             return (r.headers.get("Content-Type") or "").lower().startswith(("image/jpeg", "image/png", "image/webp", "image/avif"))
     except Exception:
         return False
@@ -209,6 +211,33 @@ def _enrich_one(s):
     return s
 
 
-def enrich(stories, workers=8):
-    with ThreadPoolExecutor(workers) as ex:
-        return list(ex.map(_enrich_one, stories))
+def enrich(stories, workers=12, budget=40):
+    """Fetch extras for every story, but never for longer than `budget` seconds in all: a story whose
+    source is too slow is kept with its email summary, so one stuck site can't fail the whole upload."""
+    jobs, done = queue.Queue(), {}
+    for i, s in enumerate(stories):
+        jobs.put(i)
+    lock = threading.Lock()
+
+    def work():
+        while True:
+            try:
+                i = jobs.get_nowait()
+            except queue.Empty:
+                return
+            res = _enrich_one(dict(stories[i]))      # work on a copy; the result is handed over whole
+            with lock:
+                done[i] = res
+
+    for _ in range(min(workers, len(stories))):
+        threading.Thread(target=work, daemon=True).start()
+    end = time.monotonic() + budget
+    while time.monotonic() < end:
+        with lock:
+            if len(done) == len(stories):
+                break
+        time.sleep(0.2)
+    with lock:
+        out = [done.get(i) for i in range(len(stories))]
+    return [r if r is not None else {**stories[i], "fetchError": "The source site was too slow to answer."}
+            for i, r in enumerate(out)]
